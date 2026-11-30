@@ -1,0 +1,75 @@
+# ==============================
+# Angular frontend
+# ==============================
+
+# Dependencies
+/angular-frontend/node_modules/
+/frontend/node_modules/
+
+# Build output
+/angular-frontend/dist/
+/frontend/dist/
+/angular-frontend/.angular/
+/frontend/.angular/
+
+# Compiled output
+**/dist/
+**/tmp/
+**/out-tsc/
+**/bazel-out/
+
+# ==============================
+# Backend - ASP.NET Core
+# ==============================
+
+# Build files
+/backend/bin/
+/backend/obj/
+
+# Sensitive configuration files
+/backend/appsettings.json
+/backend/appsettings.Development.json
+
+# ==============================
+# Node
+# ==============================
+
+**/node_modules/
+npm-debug.log*
+yarn-error.log*
+
+# ==============================
+# IDE and editors
+# ==============================
+
+.idea/
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+
+# Visual Studio Code
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+!.vscode/mcp.json
+
+.history/*
+
+# ==============================
+# Miscellaneous
+# ==============================
+
+.DS_Store
+Thumbs.db
+.sass-cache/
+connect.lock
+**/coverage/
+libpeerconnection.log
+testem.log
+typings/
+__screenshots__/
