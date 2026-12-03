@@ -1,10 +1,26 @@
-function App() {
+import { useState, useEffect } from 'react';
+function PatientList() {
+  const [patients, setPatients] = useState<{id: number, name: string}[]>([]);
+
+  useEffect(() => {
+    const patientData = [
+      { id: 1, name: 'John' },
+      { id: 2, name: 'Priya' },
+      { id: 3, name: 'Rahul' }
+    ];
+
+    setPatients(patientData);
+  }, []);
   return (
-    <main style={{ padding: 32 }}>
-      <h1>Hello from React!</h1>
-      <p>My project starts here.</p>
-    </main>
+    <div>
+      <h2>Patient List</h2>
+      <ul>
+        {patients.map((patient) => (
+          <li key={patient.id}>{patient.name}</li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
-export default App;
+export default PatientList;

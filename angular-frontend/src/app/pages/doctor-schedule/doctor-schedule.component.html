@@ -1,0 +1,88 @@
+
+<div class="schedule-container">
+
+  <div class="schedule-header">
+    <h1>Your Schedule</h1>
+    <p class="doctor-name">Dr. {{ doctorName }}</p>
+
+    <button class="logout-button" (click)="onLogout()">
+      Log Out
+    </button>
+  </div>
+
+  <div class="schedule-content">
+
+    <div class="filters">
+      <label for="dateFilter">Filter by date:</label>
+
+      <input
+        type="date"
+        id="dateFilter"
+        [(ngModel)]="selectedDate"
+        (change)="filterSlots()"
+      />
+    </div>
+
+    <div class="error-message" *ngIf="errorMessage">
+      {{ errorMessage }}
+    </div>
+
+    <div class="loading" *ngIf="isLoading">
+      <p>Loading your schedule...</p>
+    </div>
+
+    <div
+      class="slots-list"
+      *ngIf="!isLoading && filteredSlots.length > 0"
+    >
+
+      <div class="slots-header">
+        <h2>Available and Booked Slots</h2>
+      </div>
+
+      <div
+        class="slot-card"
+        *ngFor="let slot of filteredSlots"
+        [class.booked]="!slot.is_available"
+        [class.available]="slot.is_available"
+      >
+
+        <div class="slot-info">
+          <p class="slot-date">
+            {{ slot.slot_date | date:'MMM dd, yyyy' }}
+          </p>
+
+          <p class="slot-time">
+            {{ slot.slot_time }}
+          </p>
+        </div>
+
+        <div class="slot-status">
+          <span
+            class="status-badge"
+            [class.status-available]="slot.is_available"
+            [class.status-booked]="!slot.is_available"
+          >
+            {{ slot.is_available ? 'Available' : 'Booked' }}
+          </span>
+        </div>
+
+        <div class="slot-patient" *ngIf="!slot.is_available">
+          <p class="patient-label">Patient:</p>
+          <p class="patient-name">
+            {{ getPatientName(slot.id) }}
+          </p>
+        </div>
+
+      </div>
+    </div>
+
+    <div
+      class="no-slots"
+      *ngIf="!isLoading && filteredSlots.length === 0"
+    >
+      <p>No slots found for the selected date.</p>
+    </div>
+
+  </div>
+</div>

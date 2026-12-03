@@ -1,11 +1,13 @@
+
 import { Component } from '@angular/core';
-import { LoginComponent } from './pages/login/login.component';
+import { RouterOutlet } from '@angular/router';
 
 @Component({
-  imports: [LoginComponent],
   selector: 'app-root',
-  styleUrl: './app.css',
-  templateUrl: './app.html',
+  standalone: true,
+  imports: [RouterOutlet],
+  template: '<router-outlet></router-outlet>',
+  styleUrl: './app.css'
 })
 export class App {
 }
