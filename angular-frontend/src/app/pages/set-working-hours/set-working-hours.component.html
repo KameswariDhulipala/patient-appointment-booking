@@ -1,0 +1,137 @@
+
+<div class="container mt-5">
+  <div class="row justify-content-center">
+    <div class="col-md-8">
+
+      <h2 class="mb-4">Set Working Hours</h2>
+
+      <!-- Doctor Selection -->
+      <div class="form-group mb-4">
+
+        <label for="doctorSelect" class="form-label">
+          Select Doctor
+        </label>
+
+        <select
+          id="doctorSelect"
+          name="doctorSelect"
+          class="form-control"
+          [(ngModel)]="selectedDoctorId"
+          (ngModelChange)="onDoctorSelected()">
+
+          <option [ngValue]="null" disabled>
+            Choose a doctor
+          </option>
+
+          <option
+            *ngFor="let doctor of doctors"
+            [ngValue]="doctor.id">
+
+            {{ doctor.name }} - {{ doctor.specialty }}
+
+          </option>
+
+        </select>
+
+        <small class="text-muted" *ngIf="doctors.length === 0">
+          Loading doctors or no doctors available.
+        </small>
+
+        <!-- Temporary debugging information -->
+        <div class="mt-2">
+          <small>Doctors loaded: {{ doctors.length }}</small>
+        </div>
+
+        <div *ngFor="let doctor of doctors">
+          <small>
+            {{ doctor.id }} - {{ doctor.name }} - {{ doctor.specialty }}
+          </small>
+        </div>
+
+      </div>
+
+      <!-- Working Hours Form -->
+      <div *ngIf="selectedDoctorId !== null" class="card p-4">
+
+        <h5 class="mb-4">Set Hours for Each Day</h5>
+
+        <div
+          *ngFor="let day of daysOfWeek"
+          class="mb-4 p-3 border rounded">
+
+          <div class="row align-items-center">
+
+            <div class="col-md-2">
+              <strong>{{ day }}</strong>
+            </div>
+
+            <div class="col-md-3">
+              <label class="form-label">Start Time</label>
+
+              <input
+                type="time"
+                class="form-control"
+                [(ngModel)]="workingHours[day].startTime"
+                [disabled]="workingHours[day].isClosed">
+            </div>
+
+            <div class="col-md-3">
+              <label class="form-label">End Time</label>
+
+              <input
+                type="time"
+                class="form-control"
+                [(ngModel)]="workingHours[day].endTime"
+                [disabled]="workingHours[day].isClosed">
+            </div>
+
+            <div class="col-md-4">
+              <button
+                type="button"
+                class="btn"
+                [ngClass]="workingHours[day].isClosed
+                  ? 'btn-danger'
+                  : 'btn-outline-danger'"
+                (click)="toggleDayAsClosed(day)">
+
+                {{ workingHours[day].isClosed
+                  ? 'Closed'
+                  : 'Mark as Closed' }}
+
+              </button>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Save Button -->
+        <div class="mt-4">
+          <button
+            type="button"
+            class="btn btn-primary btn-lg"
+            (click)="saveWorkingHours()"
+            [disabled]="isLoading">
+
+            {{ isLoading ? 'Saving...' : 'Save Changes' }}
+
+          </button>
+        </div>
+
+      </div>
+
+      <!-- Confirmation Message -->
+      <div
+        *ngIf="confirmationMessage"
+        class="alert mt-4"
+        [ngClass]="confirmationMessage.includes('successfully')
+          ? 'alert-success'
+          : 'alert-danger'"
+        role="alert">
+
+        {{ confirmationMessage }}
+
+      </div>
+
+    </div>
+  </div>
+</div>

@@ -1,6 +1,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using PatientAppointmentBooking.Data;
+using PatientAppointmentBooking.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
@@ -10,10 +11,9 @@ var builder = WebApplication.CreateBuilder(args);
 // Add controller support
 builder.Services.AddControllers();
 
-// Add OpenAPI support
+// Add OpenAPI and Swagger
+builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddOpenApi();
-
-// Add Swagger Generator
 builder.Services.AddSwaggerGen();
 
 // JWT configuration
@@ -52,7 +52,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 // Add authorization
 builder.Services.AddAuthorization();
 
-// Configure CORS for Angular frontend
+// Configure CORS
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAngular", policy =>
@@ -81,6 +81,10 @@ builder.Services.AddDbContext<PatientDbContext>(options =>
         ServerVersion.AutoDetect(connectionString)
     ));
 
+// Register application services
+builder.Services.AddScoped<WorkingHoursService>();
+builder.Services.AddScoped<AppointmentSlotService>();
+
 // Build application
 var app = builder.Build();
 
@@ -88,22 +92,19 @@ var app = builder.Build();
 app.UseSwagger();
 app.UseSwaggerUI();
 
-// Configure OpenAPI
+// Enable OpenAPI in Development
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
 
-// Enable CORS
+// Middleware
 app.UseCors("AllowAngular");
 
-// Enable JWT authentication
 app.UseAuthentication();
-
-// Enable authorization
 app.UseAuthorization();
 
-// Map API controllers
+// Map controllers
 app.MapControllers();
 
 // Start application

@@ -1,7 +1,9 @@
+
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using PatientAppointmentBooking.Data;
+using PatientAppointmentBooking.Services;
 using System.Security.Claims;
 
 namespace PatientAppointmentBooking.Controllers
@@ -11,10 +13,14 @@ namespace PatientAppointmentBooking.Controllers
     public class AppointmentsController : ControllerBase
     {
         private readonly PatientDbContext _context;
+        private readonly AppointmentSlotService _appointmentSlotService;
 
-        public AppointmentsController(PatientDbContext context)
+        public AppointmentsController(
+            PatientDbContext context,
+            AppointmentSlotService appointmentSlotService)
         {
             _context = context;
+            _appointmentSlotService = appointmentSlotService;
         }
 
         // Get appointments belonging to the logged-in doctor
@@ -97,6 +103,27 @@ namespace PatientAppointmentBooking.Controllers
                 });
 
             return Ok(slots.ToList());
+        }
+
+        // Get available slots filtered by doctor's working hours
+        [Authorize(Roles = "Doctor")]
+        [HttpGet("appointment-slots/doctor/{doctorId}/available")]
+        public async Task<IActionResult> GetAvailableSlots(
+            int doctorId,
+            [FromQuery] DateTime date)
+        {
+            var loggedInDoctorId = GetLoggedInDoctorId();
+
+            if (loggedInDoctorId == null)
+                return Unauthorized();
+
+            if (doctorId != loggedInDoctorId.Value)
+                return Forbid();
+
+            var slots = await _appointmentSlotService
+                .GetAvailableSlotsByDoctorAsync(doctorId, date);
+
+            return Ok(slots);
         }
 
         // Read doctor ID from JWT token

@@ -26,6 +26,27 @@ namespace PatientAppointmentBooking.Controllers
         }
 
         // =====================================
+        // GET ALL DOCTORS
+        // GET: api/Doctor
+        // =====================================
+
+        [HttpGet]
+        public async Task<IActionResult> GetAllDoctors()
+        {
+            var doctors = await _context.Doctors
+                .Select(d => new
+                {
+                    id = d.Id,
+                    name = d.Name,
+                    email = d.Email,
+                    specialty = d.Specialty
+                })
+                .ToListAsync();
+
+            return Ok(doctors);
+        }
+
+        // =====================================
         // DOCTOR REGISTRATION / PROFILE CREATION
         // POST: api/Doctor/create
         // =====================================

@@ -1,3 +1,4 @@
+
 using Microsoft.EntityFrameworkCore;
 using PatientAppointmentBooking.Models;
 
@@ -17,5 +18,7 @@ namespace PatientAppointmentBooking.Data
         public DbSet<Appointment> Appointments { get; set; }
 
         public DbSet<AppointmentSlot> AppointmentSlots { get; set; }
+
+        public DbSet<WorkingHours> WorkingHours { get; set; }
     }
 }
