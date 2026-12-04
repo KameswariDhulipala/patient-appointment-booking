@@ -7,14 +7,15 @@ import { HttpClient } from '@angular/common/http';
 })
 export class AuthService {
 
-  private apiUrl = 'http://localhost:5246/api/Auth';
+  private patientApiUrl = 'http://localhost:5246/api/Auth';
+  private doctorApiUrl = 'http://localhost:5246/api/Doctor';
 
   constructor(private http: HttpClient) { }
 
   // PATIENT LOGIN
   login(email: string, password: string) {
     return this.http.post<any>(
-      `${this.apiUrl}/login`,
+      `${this.patientApiUrl}/login`,
       { email, password }
     );
   }
@@ -22,7 +23,7 @@ export class AuthService {
   // DOCTOR LOGIN
   doctorLogin(email: string, password: string) {
     return this.http.post<any>(
-      `${this.apiUrl}/doctor-login`,
+      `${this.doctorApiUrl}/doctor-login`,
       { email, password }
     );
   }

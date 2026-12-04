@@ -25,7 +25,70 @@ namespace PatientAppointmentBooking.Controllers
             _configuration = configuration;
         }
 
+        // =====================================
+        // DOCTOR REGISTRATION / PROFILE CREATION
+        // POST: api/Doctor/create
+        // =====================================
+
+        [HttpPost("create")]
+        public async Task<IActionResult> CreateDoctor(
+            [FromBody] Doctor doctor)
+        {
+            if (doctor == null)
+            {
+                return BadRequest(new
+                {
+                    message = "Invalid doctor details."
+                });
+            }
+
+            if (string.IsNullOrWhiteSpace(doctor.Name) ||
+                string.IsNullOrWhiteSpace(doctor.Email) ||
+                string.IsNullOrWhiteSpace(doctor.Password))
+            {
+                return BadRequest(new
+                {
+                    message = "Name, Email and Password are required."
+                });
+            }
+
+            string email = doctor.Email.Trim();
+
+            bool emailExists = await _context.Doctors
+                .AnyAsync(d => d.Email == email);
+
+            if (emailExists)
+            {
+                return BadRequest(new
+                {
+                    message = "A doctor with this email already exists."
+                });
+            }
+
+            doctor.Name = doctor.Name.Trim();
+            doctor.Email = email;
+
+            _context.Doctors.Add(doctor);
+
+            await _context.SaveChangesAsync();
+
+            return Ok(new
+            {
+                message = "Doctor profile created successfully.",
+                id = doctor.Id,
+                name = doctor.Name,
+                email = doctor.Email,
+                qualifications = doctor.Qualifications,
+                specialty = doctor.Specialty,
+                bio = doctor.Bio
+            });
+        }
+
+        // =====================================
         // DOCTOR LOGIN
+        // POST: api/Doctor/doctor-login
+        // =====================================
+
         [HttpPost("doctor-login")]
         public async Task<IActionResult> DoctorLogin(
             [FromBody] DoctorLoginRequest request)
@@ -40,10 +103,12 @@ namespace PatientAppointmentBooking.Controllers
                 });
             }
 
-            var doctor = await _context.Doctors.FirstOrDefaultAsync(d =>
-                d.Email == request.Email.Trim());
+            var doctor = await _context.Doctors
+                .FirstOrDefaultAsync(d =>
+                    d.Email == request.Email.Trim());
 
-            if (doctor == null || doctor.Password != request.Password)
+            if (doctor == null ||
+                doctor.Password != request.Password)
             {
                 return Unauthorized(new
                 {
@@ -51,20 +116,25 @@ namespace PatientAppointmentBooking.Controllers
                 });
             }
 
-            // Generate JWT token
-            var token = GenerateDoctorToken(doctor);
+            string token = GenerateDoctorToken(doctor);
 
             return Ok(new
             {
                 id = doctor.Id,
                 name = doctor.Name,
                 email = doctor.Email,
+                qualifications = doctor.Qualifications,
+                specialty = doctor.Specialty,
+                bio = doctor.Bio,
                 message = "Doctor login successful.",
                 token = token
             });
         }
 
+        // =====================================
         // GENERATE JWT TOKEN
+        // =====================================
+
         private string GenerateDoctorToken(Doctor doctor)
         {
             var jwtKey = _configuration["Jwt:Key"]
@@ -94,9 +164,21 @@ namespace PatientAppointmentBooking.Controllers
                     ClaimTypes.NameIdentifier,
                     doctor.Id.ToString()
                 ),
-                new Claim(ClaimTypes.Name, doctor.Name),
-                new Claim(ClaimTypes.Email, doctor.Email),
-                new Claim(ClaimTypes.Role, "Doctor")
+
+                new Claim(
+                    ClaimTypes.Name,
+                    doctor.Name
+                ),
+
+                new Claim(
+                    ClaimTypes.Email,
+                    doctor.Email
+                ),
+
+                new Claim(
+                    ClaimTypes.Role,
+                    "Doctor"
+                )
             };
 
             var jwtToken = new JwtSecurityToken(
@@ -111,6 +193,10 @@ namespace PatientAppointmentBooking.Controllers
                 .WriteToken(jwtToken);
         }
     }
+
+    // =====================================
+    // DOCTOR LOGIN REQUEST MODEL
+    // =====================================
 
     public class DoctorLoginRequest
     {

@@ -1,3 +1,4 @@
+
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace PatientAppointmentBooking.Models
@@ -18,6 +19,12 @@ namespace PatientAppointmentBooking.Models
         public string Password { get; set; } = string.Empty;
 
         [Column("qualifications")]
-        public string Qualifications { get; set; } = string.Empty;
+        public string? Qualifications { get; set; }
+
+        [Column("specialty")]
+        public string? Specialty { get; set; }
+
+        [Column("bio")]
+        public string? Bio { get; set; }
     }
 }
