@@ -1,3 +1,4 @@
+
 import { Routes } from '@angular/router';
 
 import { LoginComponent } from './pages/login/login.component';
@@ -5,6 +6,8 @@ import { DoctorLoginComponent } from './pages/doctor-login/doctor-login.componen
 import { DoctorScheduleComponent } from './pages/doctor-schedule/doctor-schedule.component';
 import { DoctorProfileSetupComponent } from './pages/doctor-profile-setup/doctor-profile-setup.component';
 import { SetWorkingHoursComponent } from './pages/set-working-hours/set-working-hours.component';
+import { BookAppointmentComponent } from './pages/book-appointment/book-appointment.component';
+
 export const routes: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
 
@@ -16,7 +19,9 @@ export const routes: Routes = [
 
   { path: 'doctor-profile-setup', component: DoctorProfileSetupComponent },
 
- { path: 'set-working-hours', component: SetWorkingHoursComponent },
+  { path: 'set-working-hours', component: SetWorkingHoursComponent },
+
+  { path: 'book-appointment', component: BookAppointmentComponent },
 
   { path: '**', redirectTo: 'login' }
 ];

@@ -59,7 +59,7 @@ namespace PatientAppointmentBooking.Controllers
             return Ok(appointments.ToList());
         }
 
-        // Get ALL slots belonging to the logged-in doctor
+        // Get all slots belonging to the logged-in doctor
         [Authorize(Roles = "Doctor")]
         [HttpGet("appointment-slots/doctor/{doctorId}")]
         public IActionResult GetDoctorSlots(int doctorId)
@@ -106,19 +106,15 @@ namespace PatientAppointmentBooking.Controllers
         }
 
         // Get available slots filtered by doctor's working hours
-        [Authorize(Roles = "Doctor")]
+        // Patients can check available slots without doctor login
+        [AllowAnonymous]
         [HttpGet("appointment-slots/doctor/{doctorId}/available")]
         public async Task<IActionResult> GetAvailableSlots(
             int doctorId,
             [FromQuery] DateTime date)
         {
-            var loggedInDoctorId = GetLoggedInDoctorId();
-
-            if (loggedInDoctorId == null)
-                return Unauthorized();
-
-            if (doctorId != loggedInDoctorId.Value)
-                return Forbid();
+            if (doctorId <= 0)
+                return BadRequest("Invalid doctor ID.");
 
             var slots = await _appointmentSlotService
                 .GetAvailableSlotsByDoctorAsync(doctorId, date);
