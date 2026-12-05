@@ -1,13 +1,14 @@
 
-<div class="book-appointment-container">
+<div class="booking-container">
 
   <h1>Book Appointment</h1>
 
-  <div *ngIf="errorMessage" class="error-message">
-    {{ errorMessage }}
+  <!-- Loading -->
+  <div *ngIf="isLoading">
+    <p>Loading, please wait...</p>
   </div>
 
-  <!-- Select Doctor -->
+  <!-- Doctor Selection -->
   <div class="form-group">
     <label for="doctorSelect">Select Doctor</label>
 
@@ -15,101 +16,144 @@
       id="doctorSelect"
       name="doctorSelect"
       [(ngModel)]="selectedDoctorId"
-      (ngModelChange)="onDoctorChange()"
-      class="form-control">
+      (ngModelChange)="onDoctorSelected()">
 
-      <option [ngValue]="null">-- Choose a doctor --</option>
+      <option [ngValue]="null" disabled>Choose a doctor</option>
 
       <option *ngFor="let doctor of doctors" [ngValue]="doctor.id">
-        {{ doctor.name }} ({{ doctor.specialty || doctor.qualifications }})
+        {{ doctor.name }} - {{ doctor.specialty || doctor.qualifications }}
       </option>
 
     </select>
   </div>
 
-  <!-- Temporary Doctor Loading Debug Information -->
-  <div class="doctor-debug">
-    <p><strong>Doctors loaded:</strong> {{ doctors.length }}</p>
+  <!-- Date Selection -->
+  <div class="form-group" *ngIf="selectedDoctorId !== null">
 
-    <div *ngFor="let doctor of doctors">
-      <p>{{ doctor.id }} - {{ doctor.name }}</p>
-    </div>
-  </div>
-
-  <!-- Choose Date -->
-  <div class="form-group">
-    <label for="dateSelect">Choose Date</label>
+    <label for="dateInput">Choose Date</label>
 
     <input
       type="date"
-      id="dateSelect"
-      name="dateSelect"
+      id="dateInput"
+      name="dateInput"
       [(ngModel)]="selectedDate"
-      (change)="onDateChange()"
-      class="form-control"
-    />
+      (change)="onDateSelected()"
+      [min]="today" />
+
   </div>
 
-  <!-- Loading -->
-  <div *ngIf="loading" class="loading-message">
-    Loading available slots...
-  </div>
-
-  <!-- Available Slots -->
+  <!-- Available Time Slots -->
   <div
-    *ngIf="!loading && availableSlots.length > 0"
-    class="slots-container">
+    class="slots-section"
+    *ngIf="selectedDate && availableSlots.length > 0">
 
     <h3>Available Time Slots</h3>
 
-    <div class="slots-grid">
+    <div class="slots-list">
 
       <button
+        type="button"
         *ngFor="let slot of availableSlots"
-        (click)="selectSlot(slot)"
-        [class.selected]="selectedSlot?.id === slot.id"
-        class="slot-button">
+        class="slot-button"
+        [class.selected]="selectedSlot === slot"
+        (click)="onSlotSelected(slot)">
 
-        {{ slot.slotTime }}
+        {{ slot.slotTime || slot.slot_time }}
 
       </button>
 
     </div>
   </div>
 
-  <!-- No Slots -->
+  <!-- No Slots Message -->
   <div
-    *ngIf="!loading && availableSlots.length === 0 && selectedDate && selectedDoctorId !== null"
-    class="no-slots-message">
+    class="no-slots"
+    *ngIf="selectedDate && !isLoading && availableSlots.length === 0">
 
-    No available slots for this doctor on this date.
+    <p>No available slots for this date. Please choose another date.</p>
 
   </div>
 
   <!-- Appointment Details -->
-  <div *ngIf="selectedSlot" class="appointment-details">
+  <div class="appointment-details" *ngIf="selectedSlot">
 
     <h3>Appointment Details</h3>
 
-    <p>
-      <strong>Doctor:</strong> {{ selectedDoctorName }}
-    </p>
+    <div class="details-card">
 
-    <p>
-      <strong>Date:</strong> {{ selectedDate }}
-    </p>
+      <p>
+        <strong>Doctor:</strong>
+        {{ selectedDoctor?.name }}
+      </p>
 
-    <p>
-      <strong>Time:</strong> {{ selectedSlot.slotTime }}
-    </p>
+      <p>
+        <strong>Date:</strong>
+        {{ selectedDate }}
+      </p>
+
+      <p>
+        <strong>Time:</strong>
+        {{ selectedSlot.slotTime || selectedSlot.slot_time }}
+      </p>
+
+      <p>
+        <strong>Specialty:</strong>
+        {{ selectedDoctor?.specialty || selectedDoctor?.qualifications || 'Not available' }}
+      </p>
+
+    </div>
+  </div>
+
+  <!-- Booking Buttons -->
+  <div class="button-group" *ngIf="selectedSlot">
 
     <button
+      type="button"
+      class="confirm-button"
       (click)="confirmBooking()"
-      class="confirm-button">
+      [disabled]="bookingInProgress">
 
-      Confirm Booking
+      {{ bookingInProgress ? 'Booking...' : 'Confirm Booking' }}
 
     </button>
+
+    <button
+      type="button"
+      class="cancel-button"
+      (click)="cancelSelection()"
+      [disabled]="bookingInProgress">
+
+      Cancel
+
+    </button>
+
+  </div>
+
+  <!-- Confirmation Message -->
+  <div class="confirmation-message" *ngIf="confirmationNumber">
+
+    <h3>Booking Confirmed!</h3>
+
+    <p>Your appointment has been successfully booked.</p>
+
+    <p>
+      <strong>Confirmation Number:</strong>
+      {{ confirmationNumber }}
+    </p>
+
+    <p>
+      <strong>Appointment ID:</strong>
+      {{ appointmentId }}
+    </p>
+
+    <p>You will receive a reminder before your appointment.</p>
+
+  </div>
+
+  <!-- Booking Error -->
+  <div class="error-message" *ngIf="bookingError || errorMessage">
+
+    <p>{{ bookingError || errorMessage }}</p>
 
   </div>
 

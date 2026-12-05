@@ -38,6 +38,13 @@ export class AuthService {
     return localStorage.getItem('patientId');
   }
 
+  // GET CURRENT PATIENT ID
+  getCurrentPatientId(): number | null {
+    const patientId = this.getPatientId();
+
+    return patientId ? Number(patientId) : null;
+  }
+
   // STORE DOCTOR ID
   setDoctorId(doctorId: number) {
     localStorage.setItem('doctorId', doctorId.toString());
