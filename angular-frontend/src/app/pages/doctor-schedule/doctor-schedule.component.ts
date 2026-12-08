@@ -1,118 +1,253 @@
 
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { DoctorScheduleService } from '../../services/doctor-schedule.services';
+import { CommonModule, DatePipe } from '@angular/common';
+import {
+  AppointmentService,
+  AppointmentDto
+} from '../../services/appointment.service';
+
+interface CalendarDay {
+  date: Date;
+  appointments: AppointmentDto[];
+  isCurrentMonth: boolean;
+}
 
 @Component({
   selector: 'app-doctor-schedule',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, DatePipe],
   templateUrl: './doctor-schedule.component.html',
-  styleUrl: './doctor-schedule.component.css'
+  styleUrls: ['./doctor-schedule.component.css']
 })
 export class DoctorScheduleComponent implements OnInit {
 
-  // Doctor details
-  doctorName: string =
-    localStorage.getItem('doctorName') || 'Doctor';
+  appointments: AppointmentDto[] = [];
 
-  // Date filter
-  selectedDate: string = '';
+  // December 2026
+  currentDate: Date = new Date(2026, 11, 1);
 
-  // Loading status
-  isLoading: boolean = false;
+  viewMode: 'week' | 'month' = 'month';
 
-  // Error message
+  calendarDays: CalendarDay[] = [];
+
+  loading: boolean = false;
+
   errorMessage: string = '';
 
-  // Appointment slots
-  slots: any[] = [];
-
-  // Patient names
-  patientNames: { [key: number]: string } = {};
-
   constructor(
-    private scheduleService: DoctorScheduleService
-  ) {}
+    private appointmentService: AppointmentService
+  ) { }
 
-  // Load schedule when page opens
   ngOnInit(): void {
-    this.loadDoctorSchedule();
+    this.loadAppointments();
   }
 
-  // Fetch doctor schedule from backend
-  loadDoctorSchedule(): void {
+  // Load appointments from backend
+  loadAppointments(): void {
 
-    const doctorId = Number(localStorage.getItem('doctorId'));
-
-    if (!doctorId) {
-      this.errorMessage = 'Doctor ID not found. Please log in again.';
-      return;
-    }
-
-    this.isLoading = true;
+    this.loading = true;
     this.errorMessage = '';
 
-    this.scheduleService.getDoctorSlots(doctorId).subscribe({
+    const year = this.currentDate.getFullYear();
+    const month = this.currentDate.getMonth() + 1;
 
-      next: (response: any) => {
+    this.appointmentService
+      .getMyAppointments(year, month)
+      .subscribe({
 
-        console.log('Doctor schedule:', response);
+        next: (data: AppointmentDto[]) => {
 
-        this.slots = Array.isArray(response) ? response : [];
+          try {
 
-        this.isLoading = false;
-      },
+            this.appointments = Array.isArray(data) ? data : [];
 
-      error: (error: any) => {
+            console.log(
+              'FULL APPOINTMENT DETAILS:',
+              JSON.stringify(this.appointments, null, 2)
+            );
 
-        console.error('Schedule loading error:', error);
+            this.buildCalendar();
 
-        this.errorMessage = 'Unable to load your schedule.';
+            console.log(
+              'Appointments loaded:',
+              this.appointments
+            );
 
-        this.isLoading = false;
-      }
+          } catch (error) {
 
-    });
+            console.error(
+              'Error processing appointments:',
+              error
+            );
+
+            this.errorMessage =
+              'Unable to display appointments.';
+
+          } finally {
+
+            this.loading = false;
+
+          }
+        },
+
+        error: (error) => {
+
+          console.error(
+            'Error loading appointments:',
+            error
+          );
+
+          this.errorMessage =
+            'Failed to load appointments. Please try again.';
+
+          this.loading = false;
+
+        }
+
+      });
   }
 
-  // Filter appointment slots by date
-  get filteredSlots(): any[] {
+  // Build calendar days
+  buildCalendar(): void {
 
-    if (!this.selectedDate) {
-      return this.slots;
+    this.calendarDays = [];
+
+    const year = this.currentDate.getFullYear();
+    const month = this.currentDate.getMonth();
+
+    const firstDay = new Date(year, month, 1);
+    const lastDay = new Date(year, month + 1, 0);
+
+    const startingDayOfWeek = firstDay.getDay();
+
+    // Previous month days
+    for (let i = startingDayOfWeek - 1; i >= 0; i--) {
+
+      const date = new Date(firstDay);
+
+      date.setDate(date.getDate() - (i + 1));
+
+      this.calendarDays.push({
+        date: date,
+        appointments: [],
+        isCurrentMonth: false
+      });
+
     }
 
-    return this.slots.filter(slot => {
+    // Current month days
+    for (let day = 1; day <= lastDay.getDate(); day++) {
 
-      const slotDate = new Date(slot.slot_date)
-        .toISOString()
-        .split('T')[0];
+      const date = new Date(year, month, day);
 
-      return slotDate === this.selectedDate;
+      const dayAppointments = this.appointments.filter(
+        (a: any) => {
 
-    });
+          const appointmentDate =
+            a.appointmentDate || a.slot_date;
+
+          if (!appointmentDate) {
+            return false;
+          }
+
+          const datePart =
+            String(appointmentDate).split('T')[0];
+
+          return datePart === this.formatDate(date);
+
+        }
+      );
+
+      this.calendarDays.push({
+        date: date,
+        appointments: dayAppointments,
+        isCurrentMonth: true
+      });
+
+    }
+
+    // Next month days
+    const remainingDays =
+      42 - this.calendarDays.length;
+
+    for (let day = 1; day <= remainingDays; day++) {
+
+      const date = new Date(year, month + 1, day);
+
+      this.calendarDays.push({
+        date: date,
+        appointments: [],
+        isCurrentMonth: false
+      });
+
+    }
+
+    // Check December 4 appointment
+    console.log(
+      'December 4 appointments:',
+      this.calendarDays.find(
+        day =>
+          this.formatDate(day.date) === '2026-12-04'
+      )?.appointments
+    );
+
+    console.log(
+      'Calendar days:',
+      this.calendarDays
+    );
+
   }
 
-  // Date filter method
-  filterSlots(): void {
-    this.errorMessage = '';
+  // Previous month
+  previousMonth(): void {
+
+    this.currentDate = new Date(
+      this.currentDate.getFullYear(),
+      this.currentDate.getMonth() - 1,
+      1
+    );
+
+    this.loadAppointments();
+
   }
 
-  // Get patient name
-  getPatientName(slotId: number): string {
-    return this.patientNames[slotId] || 'Patient';
+  // Next month
+  nextMonth(): void {
+
+    this.currentDate = new Date(
+      this.currentDate.getFullYear(),
+      this.currentDate.getMonth() + 1,
+      1
+    );
+
+    this.loadAppointments();
+
   }
 
-  // Doctor logout
-  onLogout(): void {
+  // Switch calendar view
+  switchView(mode: 'week' | 'month'): void {
 
-    localStorage.removeItem('doctorId');
-    localStorage.removeItem('doctorName');
-    localStorage.removeItem('token');
+    this.viewMode = mode;
 
-    window.location.href = '/doctor-login';
+    this.buildCalendar();
+
+  }
+
+  // Format date
+  formatDate(date: Date): string {
+
+    const year = date.getFullYear();
+
+    const month = String(
+      date.getMonth() + 1
+    ).padStart(2, '0');
+
+    const day = String(
+      date.getDate()
+    ).padStart(2, '0');
+
+    return `${year}-${month}-${day}`;
+
   }
 
 }

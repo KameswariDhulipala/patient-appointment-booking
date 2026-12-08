@@ -2,6 +2,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { finalize } from 'rxjs/operators';
 
 import { AppointmentService } from '../../services/appointment.service';
 import { AuthService } from '../../services/auth.service';
@@ -27,8 +28,18 @@ export class BookAppointmentComponent implements OnInit {
 
   isLoading: boolean = false;
 
-  // Today's date for date picker
-  today: string = new Date().toISOString().split('T')[0];
+  // Today's local date for date picker
+  today: string = this.getLocalDate();
+
+  // Get local date in YYYY-MM-DD format
+  getLocalDate(): string {
+    const date = new Date();
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+
+    return `${year}-${month}-${day}`;
+  }
 
   // Booking confirmation details
   confirmationNumber: string = '';
@@ -99,14 +110,19 @@ export class BookAppointmentComponent implements OnInit {
     this.appointmentService.getAvailableSlots(
       this.selectedDoctorId,
       this.selectedDate
-    ).subscribe({
-      next: (data: any[]) => {
-        this.availableSlots = data;
+    )
+    .pipe(
+      finalize(() => {
         this.isLoading = false;
+      })
+    )
+    .subscribe({
+      next: (data: any[]) => {
+        console.log('AVAILABLE SLOTS:', data);
+        this.availableSlots = data;
       },
       error: (error) => {
         console.error('Error loading slots:', error);
-        this.isLoading = false;
         this.errorMessage = 'Failed to load available slots.';
       }
     });
@@ -143,6 +159,10 @@ export class BookAppointmentComponent implements OnInit {
       return;
     }
 
+    if (this.bookingInProgress) {
+      return;
+    }
+
     // Get slot ID
     const slotId = Number(
       this.selectedSlot.id ?? this.selectedSlot.slotId
@@ -162,18 +182,29 @@ export class BookAppointmentComponent implements OnInit {
     this.appointmentService.bookAppointment(
       this.currentPatientId,
       slotId
-    ).subscribe({
+    )
+    .pipe(
+      finalize(() => {
+        // Always reset the Booking button
+        this.bookingInProgress = false;
+      })
+    )
+    .subscribe({
 
       next: (response: any) => {
 
-        this.confirmationNumber = response.confirmationNumber;
-        this.appointmentId = response.appointmentId;
+        console.log('BOOKING SUCCESS:', response);
 
-        this.bookingInProgress = false;
+        this.confirmationNumber =
+          response.confirmationNumber || 'Booking successful';
 
+        this.appointmentId = response.appointmentId ?? null;
+
+        // Clear selected slot after successful booking
         this.selectedSlot = null;
         this.selectedDate = '';
         this.availableSlots = [];
+
       },
 
       error: (error) => {
@@ -182,10 +213,10 @@ export class BookAppointmentComponent implements OnInit {
 
         this.bookingError =
           error.error?.message ||
-          error.error ||
-          'Booking failed. Please try again.';
+          (typeof error.error === 'string'
+            ? error.error
+            : 'Booking failed. Please try again.');
 
-        this.bookingInProgress = false;
       }
     });
   }

@@ -1,88 +1,99 @@
 
 <div class="schedule-container">
-
   <div class="schedule-header">
-    <h1>Your Schedule</h1>
-    <p class="doctor-name">Dr. {{ doctorName }}</p>
-
-    <button class="logout-button" (click)="onLogout()">
-      Log Out
-    </button>
+    <h1>My Schedule</h1>
+    <div class="view-toggle">
+      <button 
+        [class.active]="viewMode === 'week'" 
+        (click)="switchView('week')"
+        class="toggle-btn">
+        Week
+      </button>
+      <button 
+        [class.active]="viewMode === 'month'" 
+        (click)="switchView('month')"
+        class="toggle-btn">
+        Month
+      </button>
+    </div>
   </div>
 
-  <div class="schedule-content">
+  <div class="calendar-controls">
+    <button (click)="previousMonth()" class="nav-btn">← Previous</button>
+    <span class="current-date">{{ currentDate | date:'MMMM yyyy' }}</span>
+    <button (click)="nextMonth()" class="nav-btn">Next →</button>
+  </div>
 
-    <div class="filters">
-      <label for="dateFilter">Filter by date:</label>
+  <div *ngIf="loading" class="loading-message">
+    Loading your appointments...
+  </div>
 
-      <input
-        type="date"
-        id="dateFilter"
-        [(ngModel)]="selectedDate"
-        (change)="filterSlots()"
-      />
+  <div *ngIf="errorMessage" class="error-message">
+    {{ errorMessage }}
+  </div>
+
+  <div *ngIf="viewMode === 'month' && !loading" class="calendar-grid">
+    <div class="weekday-header">
+      <div class="weekday">Sun</div>
+      <div class="weekday">Mon</div>
+      <div class="weekday">Tue</div>
+      <div class="weekday">Wed</div>
+      <div class="weekday">Thu</div>
+      <div class="weekday">Fri</div>
+      <div class="weekday">Sat</div>
     </div>
 
-    <div class="error-message" *ngIf="errorMessage">
-      {{ errorMessage }}
-    </div>
+    <div class="calendar-days">
+      <div 
+        *ngFor="let day of calendarDays" 
+        [class.other-month]="!day.isCurrentMonth"
+        class="calendar-day">
 
-    <div class="loading" *ngIf="isLoading">
-      <p>Loading your schedule...</p>
-    </div>
+        <div class="day-number">{{ day.date.getDate() }}</div>
 
-    <div
-      class="slots-list"
-      *ngIf="!isLoading && filteredSlots.length > 0"
-    >
+        <div class="appointments-list">
+          <div 
+            *ngFor="let apt of day.appointments" 
+            class="appointment-item">
 
-      <div class="slots-header">
-        <h2>Available and Booked Slots</h2>
-      </div>
+            <div class="apt-time">{{ apt.appointmentTime }}</div>
+            <div class="apt-patient">{{ apt.patientName }}</div>
+            <div class="apt-status">{{ apt.status }}</div>
 
-      <div
-        class="slot-card"
-        *ngFor="let slot of filteredSlots"
-        [class.booked]="!slot.is_available"
-        [class.available]="slot.is_available"
-      >
-
-        <div class="slot-info">
-          <p class="slot-date">
-            {{ slot.slot_date | date:'MMM dd, yyyy' }}
-          </p>
-
-          <p class="slot-time">
-            {{ slot.slot_time }}
-          </p>
+          </div>
         </div>
-
-        <div class="slot-status">
-          <span
-            class="status-badge"
-            [class.status-available]="slot.is_available"
-            [class.status-booked]="!slot.is_available"
-          >
-            {{ slot.is_available ? 'Available' : 'Booked' }}
-          </span>
-        </div>
-
-        <div class="slot-patient" *ngIf="!slot.is_available">
-          <p class="patient-label">Patient:</p>
-          <p class="patient-name">
-            {{ getPatientName(slot.id) }}
-          </p>
-        </div>
-
       </div>
     </div>
+  </div>
 
-    <div
-      class="no-slots"
-      *ngIf="!isLoading && filteredSlots.length === 0"
-    >
-      <p>No slots found for the selected date.</p>
+  <div *ngIf="viewMode === 'week' && !loading" class="week-view">
+    <div class="week-list">
+      <div 
+        *ngFor="let day of calendarDays.slice(0, 7)" 
+        class="week-day">
+
+        <div class="week-day-header">
+          {{ day.date | date:'EEE, MMM d' }}
+        </div>
+
+        <div class="week-appointments">
+          <div 
+            *ngIf="day.appointments.length === 0" 
+            class="no-appointments">
+            No appointments
+          </div>
+
+          <div 
+            *ngFor="let apt of day.appointments" 
+            class="week-appointment-item">
+
+            <div class="apt-time">{{ apt.appointmentTime }}</div>
+            <div class="apt-patient">{{ apt.patientName }}</div>
+            <div class="apt-status">{{ apt.status }}</div>
+
+          </div>
+        </div>
+      </div>
     </div>
-
   </div>
 </div>

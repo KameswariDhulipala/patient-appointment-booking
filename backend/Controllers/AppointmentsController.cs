@@ -2,136 +2,244 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
-using PatientAppointmentBooking.Data;
+using PatientAppointmentBooking.Models;
 using PatientAppointmentBooking.Services;
+using PatientAppointmentBooking.Data;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 using System.Security.Claims;
 
 namespace PatientAppointmentBooking.Controllers
 {
     [ApiController]
-    [Route("api")]
+    [Route("api/[controller]")]
+    [Authorize(Roles = "Doctor")]
     public class AppointmentsController : ControllerBase
     {
+        private readonly CalendarService _calendarService;
         private readonly PatientDbContext _context;
-        private readonly AppointmentSlotService _appointmentSlotService;
 
         public AppointmentsController(
-            PatientDbContext context,
-            AppointmentSlotService appointmentSlotService)
+            CalendarService calendarService,
+            PatientDbContext context)
         {
+            _calendarService = calendarService;
             _context = context;
-            _appointmentSlotService = appointmentSlotService;
         }
 
-        // Get appointments belonging to the logged-in doctor
-        [Authorize(Roles = "Doctor")]
-        [HttpGet("appointments/doctor/{doctorId}")]
-        public IActionResult GetDoctorAppointments(int doctorId)
+        private bool TryGetDoctorId(out int doctorId)
         {
-            var loggedInDoctorId = GetLoggedInDoctorId();
+            var doctorIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
 
-            if (loggedInDoctorId == null)
-                return Unauthorized();
+            return int.TryParse(doctorIdClaim?.Value, out doctorId);
+        }
 
-            if (doctorId != loggedInDoctorId.Value)
-                return Forbid();
+        // PATIENT BOOKING
+        [AllowAnonymous]
+        [HttpPost]
+        public async Task<IActionResult> BookAppointment(
+            [FromBody] BookAppointmentRequest request)
+        {
+            if (request == null ||
+                request.PatientId <= 0 ||
+                request.AppointmentSlotId <= 0)
+            {
+                return BadRequest(new
+                {
+                    message = "Invalid booking details."
+                });
+            }
+
+            var slot = await _context.AppointmentSlots
+                .FirstOrDefaultAsync(s =>
+                    s.Id == request.AppointmentSlotId &&
+                    s.IsAvailable == true);
+
+            if (slot == null)
+            {
+                return NotFound(new
+                {
+                    message = "This appointment slot is no longer available."
+                });
+            }
+
+            var appointment = new Appointment
+            {
+                PatientId = request.PatientId,
+                DoctorId = slot.DoctorId,
+                AppointmentSlotId = slot.Id,
+                Status = "Pending"
+            };
+
+            slot.IsAvailable = false;
+
+            _context.Appointments.Add(appointment);
+
+            await _context.SaveChangesAsync();
+
+            return Ok(new
+            {
+                message = "Appointment booked successfully.",
+                confirmationNumber = $"APT-{appointment.Id:D6}",
+                appointmentId = appointment.Id
+            });
+        }
+
+        // GET MY APPOINTMENTS
+        [HttpGet("my-appointments")]
+        public async Task<ActionResult<List<AppointmentDto>>> GetMyAppointments(
+            [FromQuery] int? year,
+            [FromQuery] int? month)
+        {
+            if (!TryGetDoctorId(out int doctorId))
+            {
+                return Unauthorized(new
+                {
+                    message = "Only doctors can view appointments"
+                });
+            }
 
             var appointments =
-                from appointment in _context.Appointments
-                join patient in _context.Patients
-                    on appointment.PatientId equals patient.PatientId
-                join slot in _context.AppointmentSlots
-                    on appointment.AppointmentSlotId equals slot.Id
-                where appointment.DoctorId == loggedInDoctorId.Value
-                select new
-                {
-                    appointmentId = appointment.Id,
-                    patientId = patient.PatientId,
-                    patientName = patient.PatientName,
-                    doctorId = appointment.DoctorId,
-                    appointmentSlotId = slot.Id,
-                    slot_date = slot.SlotDate,
-                    slot_time = slot.SlotTime,
-                    status = appointment.Status,
-                    is_available = slot.IsAvailable
-                };
+                await _calendarService.GetDoctorAppointmentsAsync(
+                    doctorId, year, month);
 
-            return Ok(appointments.ToList());
+            return Ok(appointments);
         }
 
-        // Get all slots belonging to the logged-in doctor
-        [Authorize(Roles = "Doctor")]
-        [HttpGet("appointment-slots/doctor/{doctorId}")]
-        public IActionResult GetDoctorSlots(int doctorId)
-        {
-            var loggedInDoctorId = GetLoggedInDoctorId();
-
-            if (loggedInDoctorId == null)
-                return Unauthorized();
-
-            if (doctorId != loggedInDoctorId.Value)
-                return Forbid();
-
-            var slots = _context.AppointmentSlots
-                .Where(slot => slot.DoctorId == loggedInDoctorId.Value)
-                .Select(slot => new
-                {
-                    id = slot.Id,
-                    appointmentSlotId = slot.Id,
-                    doctorId = slot.DoctorId,
-                    slot_date = slot.SlotDate,
-                    slot_time = slot.SlotTime,
-                    is_available = slot.IsAvailable,
-
-                    appointmentId = _context.Appointments
-                        .Where(a => a.AppointmentSlotId == slot.Id)
-                        .Select(a => (int?)a.Id)
-                        .FirstOrDefault(),
-
-                    patientName = (
-                        from a in _context.Appointments
-                        join p in _context.Patients
-                            on a.PatientId equals p.PatientId
-                        where a.AppointmentSlotId == slot.Id
-                        select p.PatientName
-                    ).FirstOrDefault(),
-
-                    status = _context.Appointments
-                        .Where(a => a.AppointmentSlotId == slot.Id)
-                        .Select(a => a.Status)
-                        .FirstOrDefault()
-                });
-
-            return Ok(slots.ToList());
-        }
-
-        // Get available slots filtered by doctor's working hours
-        // Patients can check available slots without doctor login
-        [AllowAnonymous]
-        [HttpGet("appointment-slots/doctor/{doctorId}/available")]
-        public async Task<IActionResult> GetAvailableSlots(
+        // GET APPOINTMENTS BY DOCTOR
+        [HttpGet("doctor/{doctorId}")]
+        public async Task<ActionResult<List<AppointmentDto>>> GetDoctorAppointments(
             int doctorId,
-            [FromQuery] DateTime date)
+            [FromQuery] int? year,
+            [FromQuery] int? month)
         {
-            if (doctorId <= 0)
-                return BadRequest("Invalid doctor ID.");
+            if (!TryGetDoctorId(out int loggedInDoctorId))
+            {
+                return Unauthorized();
+            }
 
-            var slots = await _appointmentSlotService
-                .GetAvailableSlotsByDoctorAsync(doctorId, date);
+            if (loggedInDoctorId != doctorId)
+            {
+                return Forbid();
+            }
 
-            return Ok(slots);
+            var appointments =
+                await _calendarService.GetDoctorAppointmentsAsync(
+                    doctorId, year, month);
+
+            return Ok(appointments);
         }
 
-        // Read doctor ID from JWT token
-        private int? GetLoggedInDoctorId()
+        // GET PENDING APPOINTMENTS
+        [HttpGet("pending")]
+        public async Task<IActionResult> GetPendingAppointments()
         {
-            var doctorId = User.FindFirst(
-                ClaimTypes.NameIdentifier)?.Value;
+            if (!TryGetDoctorId(out int doctorId))
+            {
+                return Unauthorized();
+            }
 
-            if (int.TryParse(doctorId, out int id))
-                return id;
+            var appointments = await _context.Appointments
+                .Where(a => a.DoctorId == doctorId &&
+                            a.Status.ToLower() == "pending")
+                .ToListAsync();
 
-            return null;
+            return Ok(appointments);
         }
+
+        // CONFIRM APPOINTMENT
+        [HttpPut("{appointmentId}/confirm")]
+        public async Task<IActionResult> ConfirmAppointment(int appointmentId)
+        {
+            if (!TryGetDoctorId(out int doctorId))
+            {
+                return Unauthorized();
+            }
+
+            var appointment = await _context.Appointments
+                .FirstOrDefaultAsync(a =>
+                    a.Id == appointmentId &&
+                    a.DoctorId == doctorId);
+
+            if (appointment == null)
+            {
+                return NotFound(new
+                {
+                    message = "Appointment not found"
+                });
+            }
+
+            if (!string.Equals(
+                appointment.Status,
+                "Pending",
+                System.StringComparison.OrdinalIgnoreCase))
+            {
+                return BadRequest(new
+                {
+                    message = "Only pending appointments can be confirmed"
+                });
+            }
+
+            appointment.Status = "Confirmed";
+
+            await _context.SaveChangesAsync();
+
+            return Ok(new
+            {
+                message = "Appointment confirmed successfully",
+                status = appointment.Status
+            });
+        }
+
+        // REJECT APPOINTMENT
+        [HttpPut("{appointmentId}/reject")]
+        public async Task<IActionResult> RejectAppointment(int appointmentId)
+        {
+            if (!TryGetDoctorId(out int doctorId))
+            {
+                return Unauthorized();
+            }
+
+            var appointment = await _context.Appointments
+                .FirstOrDefaultAsync(a =>
+                    a.Id == appointmentId &&
+                    a.DoctorId == doctorId);
+
+            if (appointment == null)
+            {
+                return NotFound(new
+                {
+                    message = "Appointment not found"
+                });
+            }
+
+            if (!string.Equals(
+                appointment.Status,
+                "Pending",
+                System.StringComparison.OrdinalIgnoreCase))
+            {
+                return BadRequest(new
+                {
+                    message = "Only pending appointments can be rejected"
+                });
+            }
+
+            appointment.Status = "Rejected";
+
+            await _context.SaveChangesAsync();
+
+            return Ok(new
+            {
+                message = "Appointment rejected successfully",
+                status = appointment.Status
+            });
+        }
+    }
+
+    public class BookAppointmentRequest
+    {
+        public int PatientId { get; set; }
+
+        public int AppointmentSlotId { get; set; }
     }
 }

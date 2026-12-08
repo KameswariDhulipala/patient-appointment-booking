@@ -1,7 +1,16 @@
 
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
+
+export interface AppointmentDto {
+  id: number;
+  patientName: string;
+  patientEmail: string;
+  appointmentDate: string;
+  appointmentTime: string;
+  status: string;
+}
 
 @Injectable({
   providedIn: 'root'
@@ -12,35 +21,68 @@ export class AppointmentService {
   private doctorApiUrl = 'http://localhost:5246/api/doctor';
   private slotApiUrl = 'http://localhost:5246/api/appointment-slots';
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
+
+  getMyAppointments(year?: number, month?: number): Observable<AppointmentDto[]> {
+
+    let url = `${this.apiUrl}/my-appointments`;
+
+    if (year && month) {
+      url += `?year=${year}&month=${month}`;
+    }
+
+    const token = localStorage.getItem('token');
+
+    console.log('Token available:', !!token);
+
+    const headers = new HttpHeaders({
+      Authorization: `Bearer ${token}`
+    });
+
+    console.log(
+      'Authorization header created:',
+      headers.has('Authorization')
+    );
+
+    return this.http.get<AppointmentDto[]>(url, { headers });
+  }
+
+  getDoctorAppointments(
+    doctorId: number,
+    year?: number,
+    month?: number
+  ): Observable<AppointmentDto[]> {
+
+    let url = `${this.apiUrl}/doctor/${doctorId}`;
+
+    if (year && month) {
+      url += `?year=${year}&month=${month}`;
+    }
+
+    return this.http.get<AppointmentDto[]>(url);
+  }
 
   // Get all doctors
   getDoctors(): Observable<any[]> {
     return this.http.get<any[]>(this.doctorApiUrl);
   }
 
-  // Get available slots
-  getAvailableSlots(
-    doctorId: number,
-    date: string
-  ): Observable<any[]> {
-
+  // Get available appointment slots
+  getAvailableSlots(doctorId: number, date: string): Observable<any[]> {
     return this.http.get<any[]>(
       `${this.slotApiUrl}/doctor/${doctorId}/available?date=${date}`
     );
   }
 
-  // Book appointment
-  bookAppointment(
-    patientId: number,
-    slotId: number
-  ): Observable<any> {
+  // Book an appointment
+  bookAppointment(patientId: number, slotId: number): Observable<any> {
 
     const bookingData = {
       patientId: patientId,
-      slotId: slotId
+      appointmentSlotId: slotId
     };
 
     return this.http.post<any>(this.apiUrl, bookingData);
   }
+
 }

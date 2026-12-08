@@ -84,6 +84,7 @@ builder.Services.AddDbContext<PatientDbContext>(options =>
 // Register application services
 builder.Services.AddScoped<WorkingHoursService>();
 builder.Services.AddScoped<AppointmentSlotService>();
+builder.Services.AddScoped<CalendarService>();
 
 // Build application
 var app = builder.Build();
