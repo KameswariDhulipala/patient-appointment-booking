@@ -43,16 +43,24 @@ namespace PatientAppointmentBooking.Controllers
             var patient = _context.Patients
                 .FirstOrDefault(p => p.PatientEmail == request.Email.Trim());
 
-            if (patient == null || patient.PatientPassword != request.Password)
+            if (patient == null ||
+                patient.PatientPassword != request.Password)
             {
-                return Unauthorized(new { message = "Invalid email or password." });
+                return Unauthorized(new
+                {
+                    message = "Invalid email or password."
+                });
             }
+
+            // Generate patient JWT token
+            var token = GeneratePatientToken(patient);
 
             return Ok(new
             {
                 message = "Login successful.",
                 patientId = patient.PatientId,
-                name = patient.PatientName
+                name = patient.PatientName,
+                token = token
             });
         }
 
@@ -103,6 +111,46 @@ namespace PatientAppointmentBooking.Controllers
                 email = doctor.Email,
                 token = token
             });
+        }
+
+        // GENERATE PATIENT JWT TOKEN
+        private string GeneratePatientToken(Patient patient)
+        {
+            var jwtKey = _configuration["Jwt:Key"]
+                ?? throw new InvalidOperationException("JWT Key is missing.");
+
+            var jwtIssuer = _configuration["Jwt:Issuer"]
+                ?? throw new InvalidOperationException("JWT Issuer is missing.");
+
+            var jwtAudience = _configuration["Jwt:Audience"]
+                ?? throw new InvalidOperationException("JWT Audience is missing.");
+
+            var securityKey = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(jwtKey)
+            );
+
+            var credentials = new SigningCredentials(
+                securityKey,
+                SecurityAlgorithms.HmacSha256
+            );
+
+            var claims = new[]
+            {
+                new Claim(ClaimTypes.NameIdentifier, patient.PatientId.ToString()),
+                new Claim(ClaimTypes.Name, patient.PatientName),
+                new Claim(ClaimTypes.Email, patient.PatientEmail),
+                new Claim(ClaimTypes.Role, "Patient")
+            };
+
+            var token = new JwtSecurityToken(
+                issuer: jwtIssuer,
+                audience: jwtAudience,
+                claims: claims,
+                expires: DateTime.UtcNow.AddMinutes(60),
+                signingCredentials: credentials
+            );
+
+            return new JwtSecurityTokenHandler().WriteToken(token);
         }
 
         // GENERATE DOCTOR JWT TOKEN

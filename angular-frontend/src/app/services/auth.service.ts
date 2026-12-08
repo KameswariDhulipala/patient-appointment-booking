@@ -1,6 +1,7 @@
 
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { tap } from 'rxjs';
 
 @Injectable({
   providedIn: 'root'
@@ -17,6 +18,11 @@ export class AuthService {
     return this.http.post<any>(
       `${this.patientApiUrl}/login`,
       { email, password }
+    ).pipe(
+      tap((response) => {
+        this.setPatientId(response.patientId);
+        this.setToken(response.token);
+      })
     );
   }
 

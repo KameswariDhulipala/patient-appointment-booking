@@ -234,6 +234,47 @@ namespace PatientAppointmentBooking.Controllers
                 status = appointment.Status
             });
         }
+
+        // CANCEL APPOINTMENT
+        [HttpDelete("appointments/{id}/cancel")]
+        public async Task<IActionResult> CancelAppointment(int id)
+        {
+            if (!TryGetDoctorId(out int doctorId))
+            {
+                return Unauthorized();
+            }
+
+            var appointment = await _context.Appointments
+                .FirstOrDefaultAsync(a =>
+                    a.Id == id &&
+                    a.DoctorId == doctorId);
+
+            if (appointment == null)
+            {
+                return NotFound(new
+                {
+                    message = "Appointment not found"
+                });
+            }
+
+            appointment.Status = "Cancelled";
+
+            var slot = await _context.AppointmentSlots
+                .FindAsync(appointment.AppointmentSlotId);
+
+            if (slot != null)
+            {
+                slot.IsAvailable = true;
+            }
+
+            await _context.SaveChangesAsync();
+
+            return Ok(new
+            {
+                message = "Appointment cancelled successfully",
+                appointmentId = id
+            });
+        }
     }
 
     public class BookAppointmentRequest

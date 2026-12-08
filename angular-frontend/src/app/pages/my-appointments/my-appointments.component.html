@@ -1,0 +1,63 @@
+
+<div class="my-appointments-container">
+  <h1>My Appointments</h1>
+
+  <p>Appointments loaded: {{ appointments.length }}</p>
+
+  <div class="appointments-section">
+    <h2>Upcoming Appointments</h2>
+
+    <div *ngIf="appointments.length === 0" class="no-appointments">
+      <p>You have no upcoming appointments.</p>
+    </div>
+
+    <div *ngIf="appointments.length > 0" class="appointments-list">
+
+      <!-- TEMPORARY DISPLAY TEST -->
+      <p *ngFor="let appointment of appointments">
+        Doctor: {{ appointment.doctorName }}
+        | Date: {{ appointment.slotDate }}
+        | Status: {{ appointment.status }}
+      </p>
+
+      <div *ngFor="let appointment of appointments" class="appointment-card">
+        <div class="card-header">
+          <h3>{{ appointment.doctorName }}</h3>
+          <p class="qualifications">{{ appointment.doctorQualifications }}</p>
+        </div>
+
+        <div class="card-body">
+          <div class="appointment-detail">
+            <span class="label">Date:</span>
+            <span class="value">{{ appointment.slotDate | date: 'MMM dd, yyyy' }}</span>
+          </div>
+
+          <div class="appointment-detail">
+            <span class="label">Time:</span>
+            <span class="value">{{ appointment.slotTime }}</span>
+          </div>
+
+          <div class="appointment-detail">
+            <span class="label">Status:</span>
+            <span class="value" [ngClass]="'status-' + appointment.status.toLowerCase()">
+              {{ appointment.status }}
+            </span>
+          </div>
+        </div>
+
+        <div class="card-footer">
+          <button
+            class="btn btn-cancel"
+            (click)="openCancelDialog(appointment.id)"
+            [disabled]="appointment.status?.toLowerCase() === 'cancelled'">
+            Cancel Appointment
+          </button>
+
+          <a href="#" class="link-notification-settings">
+            Notification Settings
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

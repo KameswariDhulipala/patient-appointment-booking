@@ -1,6 +1,8 @@
+
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Component } from '@angular/core';
+import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 
@@ -19,7 +21,10 @@ export class LoginComponent {
   successMessage = '';
   isLoading = false;
 
-  constructor(private authService: AuthService) {}
+  constructor(
+    private authService: AuthService,
+    private router: Router
+  ) {}
 
   login() {
 
@@ -49,6 +54,9 @@ export class LoginComponent {
 
           this.successMessage =
             'Login successful! Welcome ' + response.name;
+
+          // Navigate to My Appointments
+          this.router.navigate(['/my-appointments']);
 
         },
 

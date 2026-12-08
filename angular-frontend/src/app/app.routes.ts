@@ -6,22 +6,15 @@ import { DoctorLoginComponent } from './pages/doctor-login/doctor-login.componen
 import { DoctorScheduleComponent } from './pages/doctor-schedule/doctor-schedule.component';
 import { DoctorProfileSetupComponent } from './pages/doctor-profile-setup/doctor-profile-setup.component';
 import { SetWorkingHoursComponent } from './pages/set-working-hours/set-working-hours.component';
-import { BookAppointmentComponent } from './pages/book-appointment/book-appointment.component';
+import { MyAppointmentsComponent } from './pages/my-appointments/my-appointment.component';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
-
   { path: 'login', component: LoginComponent },
-
   { path: 'doctor-login', component: DoctorLoginComponent },
-
   { path: 'doctor-schedule', component: DoctorScheduleComponent },
-
   { path: 'doctor-profile-setup', component: DoctorProfileSetupComponent },
-
   { path: 'set-working-hours', component: SetWorkingHoursComponent },
-
-  { path: 'book-appointment', component: BookAppointmentComponent },
-
+  { path: 'my-appointments', component: MyAppointmentsComponent },
   { path: '**', redirectTo: 'login' }
 ];

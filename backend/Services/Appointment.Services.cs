@@ -81,5 +81,25 @@ namespace PatientAppointmentBooking.Services
                 };
             }
         }
+
+        // MAKE SLOT AVAILABLE AGAIN
+        public async Task<bool> MakeSlotAvailable(int appointmentSlotId)
+        {
+            var slot = await _context.AppointmentSlots
+                .FindAsync(appointmentSlotId);
+
+            if (slot == null)
+            {
+                return false;
+            }
+
+            slot.IsAvailable = true;
+
+            _context.AppointmentSlots.Update(slot);
+
+            await _context.SaveChangesAsync();
+
+            return true;
+        }
     }
 }

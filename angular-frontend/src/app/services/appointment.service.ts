@@ -85,4 +85,34 @@ export class AppointmentService {
     return this.http.post<any>(this.apiUrl, bookingData);
   }
 
+  // Get patient appointments
+  getPatientAppointments(patientId: number): Observable<any[]> {
+
+    const token = localStorage.getItem('token');
+
+    const headers = new HttpHeaders({
+      Authorization: `Bearer ${token}`
+    });
+
+    return this.http.get<any[]>(
+      `${this.apiUrl}/patient/${patientId}`,
+      { headers }
+    );
+  }
+
+  // Cancel an appointment
+  cancelAppointment(appointmentId: number): Observable<any> {
+
+    const token = localStorage.getItem('token');
+
+    const headers = new HttpHeaders({
+      Authorization: `Bearer ${token}`
+    });
+
+    return this.http.delete<any>(
+      `${this.apiUrl}/${appointmentId}/cancel`,
+      { headers }
+    );
+  }
+
 }
