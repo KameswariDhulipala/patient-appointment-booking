@@ -86,6 +86,9 @@ builder.Services.AddScoped<WorkingHoursService>();
 builder.Services.AddScoped<AppointmentSlotService>();
 builder.Services.AddScoped<CalendarService>();
 
+// Register ReminderService
+builder.Services.AddScoped<ReminderService>();
+
 // Build application
 var app = builder.Build();
 
@@ -107,6 +110,48 @@ app.UseAuthorization();
 
 // Map controllers
 app.MapControllers();
+
+// Start the reminder checking task
+var scopeFactory = app.Services.GetRequiredService<IServiceScopeFactory>();
+var stoppingToken = app.Lifetime.ApplicationStopping;
+
+_ = Task.Run(async () =>
+{
+    while (!stoppingToken.IsCancellationRequested)
+    {
+        try
+        {
+            using (var scope = scopeFactory.CreateScope())
+            {
+                var reminderService = scope.ServiceProvider
+                    .GetRequiredService<ReminderService>();
+
+                await reminderService.CheckAndSendReminders();
+            }
+
+            // Check reminders every hour
+            await Task.Delay(TimeSpan.FromHours(1), stoppingToken);
+        }
+        catch (OperationCanceledException)
+        {
+            // Application is shutting down
+            break;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Reminder job error: {ex.Message}");
+
+            try
+            {
+                await Task.Delay(TimeSpan.FromMinutes(5), stoppingToken);
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
+        }
+    }
+});
 
 // Start application
 app.Run();

@@ -1,3 +1,4 @@
+
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace PatientAppointmentBooking.Models
@@ -19,5 +20,8 @@ namespace PatientAppointmentBooking.Models
 
         [Column("phone_number")]
         public string PatientPhoneNumber { get; set; } = string.Empty;
+
+        [Column("sms_reminder_enabled")]
+        public bool SmsReminderEnabled { get; set; } = true;
     }
 }

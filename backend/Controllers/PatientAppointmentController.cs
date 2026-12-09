@@ -1,4 +1,5 @@
 
+using PatientAppointmentBooking.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
@@ -41,18 +42,13 @@ namespace PatientAppointmentBooking.Controllers
 
             var appointments = await (
                 from appointment in _context.Appointments
-
                 join slot in _context.AppointmentSlots
                     on appointment.AppointmentSlotId equals slot.Id
-
                 join doctor in _context.Doctors
                     on appointment.DoctorId equals doctor.Id
-
                 join patient in _context.Patients
                     on appointment.PatientId equals patient.PatientId
-
                 where appointment.PatientId == loggedInPatientId
-
                 select new
                 {
                     id = appointment.Id,
@@ -111,12 +107,106 @@ namespace PatientAppointmentBooking.Controllers
                 slot.IsAvailable = true;
             }
 
+            // UPDATE REMINDER WHEN APPOINTMENT IS CANCELLED
+            var reminder = await _context.Reminders
+                .FirstOrDefaultAsync(r => r.AppointmentId == id);
+
+            if (reminder != null)
+            {
+                reminder.Sent = true;
+                reminder.SentAt = DateTime.Now;
+            }
+
             await _context.SaveChangesAsync();
 
             return Ok(new
             {
                 message = "Appointment cancelled successfully.",
                 appointmentId = id
+            });
+        }
+
+        // GET SAVED PATIENT REMINDER PREFERENCES
+        [HttpGet("{id}/reminder-preferences")]
+        public async Task<IActionResult> GetReminderPreferences(int id)
+        {
+            var patientIdClaim =
+                User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (!int.TryParse(patientIdClaim, out int loggedInPatientId))
+            {
+                return Unauthorized();
+            }
+
+            if (id != loggedInPatientId)
+            {
+                return Forbid();
+            }
+
+            var patient = await _context.Patients
+                .FirstOrDefaultAsync(p => p.PatientId == id);
+
+            if (patient == null)
+            {
+                return NotFound(new
+                {
+                    message = "Patient not found."
+                });
+            }
+
+            return Ok(new
+            {
+                smsReminderEnabled = patient.SmsReminderEnabled,
+                phoneNumber = patient.PatientPhoneNumber
+            });
+        }
+
+        // UPDATE PATIENT REMINDER PREFERENCES
+        [HttpPost("{id}/reminder-preferences")]
+        public async Task<IActionResult> UpdateReminderPreferences(
+            int id,
+            [FromBody] ReminderPreferencesDto dto)
+        {
+            var patientIdClaim =
+                User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (!int.TryParse(patientIdClaim, out int loggedInPatientId))
+            {
+                return Unauthorized();
+            }
+
+            if (id != loggedInPatientId)
+            {
+                return Forbid();
+            }
+
+            if (dto == null)
+            {
+                return BadRequest(new
+                {
+                    error = "Invalid request."
+                });
+            }
+
+            var patient = await _context.Patients
+                .FirstOrDefaultAsync(p => p.PatientId == id);
+
+            if (patient == null)
+            {
+                return NotFound(new
+                {
+                    error = "Patient not found."
+                });
+            }
+
+            patient.SmsReminderEnabled = dto.SmsReminderEnabled;
+            patient.PatientPhoneNumber = dto.PhoneNumber;
+
+            await _context.SaveChangesAsync();
+
+            return Ok(new
+            {
+                message = "Reminder preferences updated successfully."
             });
         }
     }

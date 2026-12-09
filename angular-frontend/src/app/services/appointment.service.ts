@@ -115,4 +115,36 @@ export class AppointmentService {
     );
   }
 
+  // Confirm appointment (Doctor)
+  confirmAppointment(appointmentId: number): Observable<any> {
+
+    const token = localStorage.getItem('token');
+
+    const headers = new HttpHeaders({
+      Authorization: `Bearer ${token}`
+    });
+
+    return this.http.put<any>(
+      `${this.apiUrl}/${appointmentId}/confirm`,
+      {},
+      { headers }
+    );
+  }
+
+  // Reject appointment (Doctor)
+  rejectAppointment(appointmentId: number): Observable<any> {
+
+    const token = localStorage.getItem('token');
+
+    const headers = new HttpHeaders({
+      Authorization: `Bearer ${token}`
+    });
+
+    return this.http.put<any>(
+      `${this.apiUrl}/${appointmentId}/reject`,
+      {},
+      { headers }
+    );
+  }
+
 }

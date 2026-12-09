@@ -1,6 +1,7 @@
 
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { AppointmentService } from '../../services/appointment.service';
 import { ConfirmDialogComponent } from '../../shared/confirm-dialog/confirm-dialog';
@@ -8,7 +9,7 @@ import { ConfirmDialogComponent } from '../../shared/confirm-dialog/confirm-dial
 @Component({
   selector: 'app-my-appointments',
   standalone: true,
-  imports: [CommonModule, DatePipe],
+  imports: [CommonModule, DatePipe, RouterLink],
   templateUrl: './my-appointments.component.html',
   styleUrl: './my-appointment.component.css'
 })
@@ -53,7 +54,6 @@ export class MyAppointmentsComponent implements OnInit {
 
         this.isLoading = false;
 
-        // Refresh Angular view
         this.cdr.detectChanges();
       },
       (error: any) => {

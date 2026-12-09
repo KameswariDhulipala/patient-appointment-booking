@@ -1,0 +1,197 @@
+<div class="notification-settings-container">
+  <h2>Notification Settings</h2>
+  <p class="subtitle">Control how you receive appointment reminders</p>
+
+  <div class="settings-card">
+    <div class="setting-item">
+      <div class="setting-header">
+        <label for="sms-reminder-toggle" class="setting-label">
+          SMS Reminder 24 Hours Before Appointment
+        </label>
+        <input
+          type="checkbox"
+          id="sms-reminder-toggle"
+          [(ngModel)]="reminderSettings.smsReminderEnabled"
+          (change)="onReminderToggle()"
+          class="toggle-checkbox"
+        />
+      </div>
+      <p class="setting-description">
+        Receive a text message with your doctor's name, date, and time 24 hours before your appointment.
+      </p>
+    </div>
+  </div>
+
+  <div class="settings-card" *ngIf="reminderSettings.smsReminderEnabled">
+    <div class="setting-item">
+      <label for="phone-number" class="setting-label">
+        Phone Number for Reminders
+      </label>
+      <input
+        type="tel"
+        id="phone-number"
+        [(ngModel)]="reminderSettings.phoneNumber"
+        placeholder="Enter your phone number"
+        class="input-field"
+      />
+      <p class="setting-description">
+        We'll send reminders to this number. Include your country code (e.g., +1 for USA).
+      </p>
+    </div>
+  </div>
+
+  <div class="action-buttons">
+    <button
+      (click)="saveSettings()"
+      [disabled]="isSaving"
+      class="btn btn-primary"
+    >
+      {{ isSaving ? 'Saving...' : 'Save Settings' }}
+    </button>
+    <button
+      (click)="cancelChanges()"
+      class="btn btn-secondary"
+    >
+      Cancel
+    </button>
+  </div>
+
+  <div *ngIf="successMessage" class="alert alert-success">
+    {{ successMessage }}
+  </div>
+  <div *ngIf="errorMessage" class="alert alert-error">
+    {{ errorMessage }}
+  </div>
+</div>
+
+<style>
+  .notification-settings-container {
+    max-width: 600px;
+    margin: 20px auto;
+    padding: 20px;
+    font-family: Arial, sans-serif;
+  }
+
+  h2 {
+    color: #333;
+    margin-bottom: 5px;
+  }
+
+  .subtitle {
+    color: #666;
+    font-size: 14px;
+    margin-bottom: 20px;
+  }
+
+  .settings-card {
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 16px;
+    background-color: #f9f9f9;
+  }
+
+  .setting-item {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .setting-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+
+  .setting-label {
+    font-weight: bold;
+    color: #333;
+    font-size: 16px;
+  }
+
+  .toggle-checkbox {
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+  }
+
+  .setting-description {
+    color: #666;
+    font-size: 13px;
+    margin: 8px 0 0 0;
+    line-height: 1.4;
+  }
+
+  .input-field {
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 14px;
+    margin-top: 8px;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .input-field:focus {
+    outline: none;
+    border-color: #007bff;
+    box-shadow: 0 0 4px rgba(0, 123, 255, 0.25);
+  }
+
+  .action-buttons {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+  }
+
+  .btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 4px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background-color 0.3s;
+  }
+
+  .btn-primary {
+    background-color: #007bff;
+    color: white;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background-color: #0056b3;
+  }
+
+  .btn-primary:disabled {
+    background-color: #ccc;
+    cursor: not-allowed;
+  }
+
+  .btn-secondary {
+    background-color: #6c757d;
+    color: white;
+  }
+
+  .btn-secondary:hover {
+    background-color: #545b62;
+  }
+
+  .alert {
+    padding: 12px;
+    border-radius: 4px;
+    margin-top: 16px;
+    font-size: 14px;
+  }
+
+  .alert-success {
+    background-color: #d4edda;
+    color: #155724;
+    border: 1px solid #c3e6cb;
+  }
+
+  .alert-error {
+    background-color: #f8d7da;
+    color: #721c24;
+    border: 1px solid #f5c6cb;
+  }
+</style>

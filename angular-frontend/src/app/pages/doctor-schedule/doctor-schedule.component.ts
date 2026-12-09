@@ -34,6 +34,8 @@ export class DoctorScheduleComponent implements OnInit {
 
   errorMessage: string = '';
 
+  actionMessage: string = '';
+
   constructor(
     private appointmentService: AppointmentService
   ) { }
@@ -101,6 +103,108 @@ export class DoctorScheduleComponent implements OnInit {
             'Failed to load appointments. Please try again.';
 
           this.loading = false;
+
+        }
+
+      });
+  }
+
+  // Confirm appointment
+  confirmAppointment(appointmentId: number): void {
+
+    const confirmed = window.confirm(
+      'Are you sure you want to confirm this appointment?'
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    this.actionMessage = '';
+
+    this.appointmentService
+      .confirmAppointment(appointmentId)
+      .subscribe({
+
+        next: (response) => {
+
+          console.log(
+            'Appointment confirmation response:',
+            response
+          );
+
+          this.actionMessage =
+            'Appointment confirmed successfully!';
+
+          alert(this.actionMessage);
+
+          this.loadAppointments();
+
+        },
+
+        error: (error) => {
+
+          console.error(
+            'Error confirming appointment:',
+            error
+          );
+
+          this.actionMessage =
+            error.error?.message ||
+            'Unable to confirm appointment. Please try again.';
+
+          alert(this.actionMessage);
+
+        }
+
+      });
+  }
+
+  // Reject appointment
+  rejectAppointment(appointmentId: number): void {
+
+    const rejected = window.confirm(
+      'Are you sure you want to reject this appointment?'
+    );
+
+    if (!rejected) {
+      return;
+    }
+
+    this.actionMessage = '';
+
+    this.appointmentService
+      .rejectAppointment(appointmentId)
+      .subscribe({
+
+        next: (response) => {
+
+          console.log(
+            'Appointment rejection response:',
+            response
+          );
+
+          this.actionMessage =
+            'Appointment rejected successfully!';
+
+          alert(this.actionMessage);
+
+          this.loadAppointments();
+
+        },
+
+        error: (error) => {
+
+          console.error(
+            'Error rejecting appointment:',
+            error
+          );
+
+          this.actionMessage =
+            error.error?.message ||
+            'Unable to reject appointment. Please try again.';
+
+          alert(this.actionMessage);
 
         }
 
