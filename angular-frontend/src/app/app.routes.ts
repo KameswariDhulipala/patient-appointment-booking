@@ -14,11 +14,18 @@ export const routes: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
   { path: 'login', component: LoginComponent },
   { path: 'doctor-login', component: DoctorLoginComponent },
-  { path: 'doctor-schedule', component: DoctorScheduleComponent },
+
+  {
+    path: 'doctor-schedule',
+    component: DoctorScheduleComponent,
+    data: { title: 'Doctor Schedule' }
+  },
+
   { path: 'doctor-profile-setup', component: DoctorProfileSetupComponent },
   { path: 'set-working-hours', component: SetWorkingHoursComponent },
   { path: 'my-appointments', component: MyAppointmentsComponent },
   { path: 'book-appointment', component: BookAppointmentComponent },
   { path: 'notification-settings', component: NotificationSettingsComponent },
+
   { path: '**', redirectTo: 'login' }
 ];

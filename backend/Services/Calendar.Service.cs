@@ -32,6 +32,9 @@ namespace PatientAppointmentBooking.Services
                 join patient in _context.Patients
                     on appointment.PatientId equals patient.PatientId
 
+                join doctor in _context.Doctors
+                    on appointment.DoctorId equals doctor.Id
+
                 where appointment.DoctorId == doctorId
 
                 orderby slot.SlotDate, slot.SlotTime
@@ -41,6 +44,7 @@ namespace PatientAppointmentBooking.Services
                     Id = appointment.Id,
                     PatientName = patient.PatientName,
                     PatientEmail = patient.PatientEmail,
+                    DoctorName = doctor.Name,
                     AppointmentDate = slot.SlotDate ?? DateTime.MinValue,
                     AppointmentTime = slot.SlotTime ?? "",
                     Status = appointment.Status ?? ""
@@ -58,6 +62,8 @@ namespace PatientAppointmentBooking.Services
         public string PatientName { get; set; } = "";
 
         public string PatientEmail { get; set; } = "";
+
+        public string DoctorName { get; set; } = "";
 
         public DateTime AppointmentDate { get; set; }
 

@@ -23,7 +23,14 @@ export class DoctorScheduleComponent implements OnInit {
 
   appointments: AppointmentDto[] = [];
 
-  // December 2026
+  // All appointments for the schedule table
+  allAppointments: any[] = [];
+
+  filteredAppointments: any[] = [];
+
+  selectedDoctor: string = '';
+  selectedDate: string = '';
+
   currentDate: Date = new Date(2026, 11, 1);
 
   viewMode: 'week' | 'month' = 'month';
@@ -31,9 +38,9 @@ export class DoctorScheduleComponent implements OnInit {
   calendarDays: CalendarDay[] = [];
 
   loading: boolean = false;
+  isLoading: boolean = false;
 
   errorMessage: string = '';
-
   actionMessage: string = '';
 
   constructor(
@@ -44,68 +51,131 @@ export class DoctorScheduleComponent implements OnInit {
     this.loadAppointments();
   }
 
-  // Load appointments from backend
+  // Load logged-in doctor's calendar and all appointments for table
   loadAppointments(): void {
 
     this.loading = true;
+    this.isLoading = true;
     this.errorMessage = '';
 
     const year = this.currentDate.getFullYear();
     const month = this.currentDate.getMonth() + 1;
 
+    // Load logged-in doctor's calendar
     this.appointmentService
       .getMyAppointments(year, month)
       .subscribe({
 
         next: (data: AppointmentDto[]) => {
 
-          try {
+          this.appointments = Array.isArray(data) ? data : [];
 
-            this.appointments = Array.isArray(data) ? data : [];
+          console.log(
+            'Doctor calendar appointments:',
+            this.appointments
+          );
 
-            console.log(
-              'FULL APPOINTMENT DETAILS:',
-              JSON.stringify(this.appointments, null, 2)
-            );
+          this.buildCalendar();
 
-            this.buildCalendar();
-
-            console.log(
-              'Appointments loaded:',
-              this.appointments
-            );
-
-          } catch (error) {
-
-            console.error(
-              'Error processing appointments:',
-              error
-            );
-
-            this.errorMessage =
-              'Unable to display appointments.';
-
-          } finally {
-
-            this.loading = false;
-
-          }
+          this.loading = false;
         },
 
         error: (error) => {
 
           console.error(
-            'Error loading appointments:',
+            'Error loading doctor calendar:',
             error
           );
 
           this.errorMessage =
-            'Failed to load appointments. Please try again.';
+            'Failed to load doctor calendar.';
 
           this.loading = false;
-
         }
+      });
 
+    // Load all doctors' appointments for the table
+    this.appointmentService
+      .getAllAppointments()
+      .subscribe({
+
+        next: (data: any[]) => {
+
+          this.allAppointments = Array.isArray(data)
+            ? data.map((appointment: any) => {
+
+                const appointmentDate =
+                  appointment.appointmentDate ||
+                  appointment.slot_date ||
+                  appointment.slotDate ||
+                  appointment.appointment_date ||
+                  '';
+
+                const patientName =
+                  appointment.patientName ||
+                  appointment.patient_name ||
+                  '';
+
+                const doctorName =
+                  appointment.doctorName ||
+                  appointment.doctor_name ||
+                  '';
+
+                const appointmentTime =
+                  appointment.appointmentTime ||
+                  appointment.slot_time ||
+                  appointment.slotTime ||
+                  '';
+
+                return {
+                  ...appointment,
+
+                  id: appointment.id,
+
+                  doctorId:
+                    appointment.doctorId ??
+                    appointment.doctor_id,
+
+                  patientName: patientName,
+                  patient_name: patientName,
+
+                  doctorName: doctorName,
+                  doctor_name: doctorName,
+
+                  appointmentDate: appointmentDate,
+                  slot_date: appointmentDate,
+
+                  appointmentTime: appointmentTime,
+                  slot_time: appointmentTime,
+
+                  status: appointment.status || ''
+                };
+
+              })
+            : [];
+
+          console.log(
+            'All appointments for schedule table:',
+            this.allAppointments
+          );
+
+          this.applyFilters();
+
+          this.isLoading = false;
+        },
+
+        error: (error) => {
+
+          console.error(
+            'Error loading all appointments:',
+            error
+          );
+
+          this.errorMessage =
+            'Failed to load schedule table appointments.';
+
+          this.isLoading = false;
+        }
       });
   }
 
@@ -139,7 +209,6 @@ export class DoctorScheduleComponent implements OnInit {
           alert(this.actionMessage);
 
           this.loadAppointments();
-
         },
 
         error: (error) => {
@@ -154,9 +223,7 @@ export class DoctorScheduleComponent implements OnInit {
             'Unable to confirm appointment. Please try again.';
 
           alert(this.actionMessage);
-
         }
-
       });
   }
 
@@ -190,7 +257,6 @@ export class DoctorScheduleComponent implements OnInit {
           alert(this.actionMessage);
 
           this.loadAppointments();
-
         },
 
         error: (error) => {
@@ -205,13 +271,72 @@ export class DoctorScheduleComponent implements OnInit {
             'Unable to reject appointment. Please try again.';
 
           alert(this.actionMessage);
-
         }
-
       });
   }
 
-  // Build calendar days
+  // Apply doctor and date filters to schedule table
+  applyFilters(): void {
+
+    this.filteredAppointments = this.allAppointments.filter(
+      (appointment: any) => {
+
+        const doctorId =
+          appointment.doctorId ??
+          appointment.doctor_id;
+
+        const matchesDoctor =
+          this.selectedDoctor === '' ||
+          (
+            doctorId != null &&
+            Number(doctorId) === Number(this.selectedDoctor)
+          );
+
+        const appointmentDate = String(
+          appointment.appointmentDate || ''
+        ).split('T')[0];
+
+        const matchesDate =
+          this.selectedDate === '' ||
+          appointmentDate === this.selectedDate;
+
+        return matchesDoctor && matchesDate;
+      }
+    );
+
+    console.log(
+      'Selected doctor:',
+      this.selectedDoctor
+    );
+
+    console.log(
+      'Selected date:',
+      this.selectedDate
+    );
+
+    console.log(
+      'Filtered appointments:',
+      this.filteredAppointments
+    );
+  }
+
+  // Doctor filter change
+  onDoctorChange(doctorId: string): void {
+
+    this.selectedDoctor = doctorId;
+
+    this.applyFilters();
+  }
+
+  // Date filter change
+  onDateChange(date: string): void {
+
+    this.selectedDate = date;
+
+    this.applyFilters();
+  }
+
+  // Build calendar using logged-in doctor's appointments
   buildCalendar(): void {
 
     this.calendarDays = [];
@@ -236,7 +361,6 @@ export class DoctorScheduleComponent implements OnInit {
         appointments: [],
         isCurrentMonth: false
       });
-
     }
 
     // Current month days
@@ -245,10 +369,11 @@ export class DoctorScheduleComponent implements OnInit {
       const date = new Date(year, month, day);
 
       const dayAppointments = this.appointments.filter(
-        (a: any) => {
+        (appointment: any) => {
 
           const appointmentDate =
-            a.appointmentDate || a.slot_date;
+            appointment.appointmentDate ||
+            appointment.slot_date;
 
           if (!appointmentDate) {
             return false;
@@ -258,7 +383,6 @@ export class DoctorScheduleComponent implements OnInit {
             String(appointmentDate).split('T')[0];
 
           return datePart === this.formatDate(date);
-
         }
       );
 
@@ -267,7 +391,6 @@ export class DoctorScheduleComponent implements OnInit {
         appointments: dayAppointments,
         isCurrentMonth: true
       });
-
     }
 
     // Next month days
@@ -283,23 +406,12 @@ export class DoctorScheduleComponent implements OnInit {
         appointments: [],
         isCurrentMonth: false
       });
-
     }
-
-    // Check December 4 appointment
-    console.log(
-      'December 4 appointments:',
-      this.calendarDays.find(
-        day =>
-          this.formatDate(day.date) === '2026-12-04'
-      )?.appointments
-    );
 
     console.log(
       'Calendar days:',
       this.calendarDays
     );
-
   }
 
   // Previous month
@@ -312,7 +424,6 @@ export class DoctorScheduleComponent implements OnInit {
     );
 
     this.loadAppointments();
-
   }
 
   // Next month
@@ -325,7 +436,6 @@ export class DoctorScheduleComponent implements OnInit {
     );
 
     this.loadAppointments();
-
   }
 
   // Switch calendar view
@@ -334,7 +444,6 @@ export class DoctorScheduleComponent implements OnInit {
     this.viewMode = mode;
 
     this.buildCalendar();
-
   }
 
   // Format date
@@ -351,7 +460,6 @@ export class DoctorScheduleComponent implements OnInit {
     ).padStart(2, '0');
 
     return `${year}-${month}-${day}`;
-
   }
 
 }

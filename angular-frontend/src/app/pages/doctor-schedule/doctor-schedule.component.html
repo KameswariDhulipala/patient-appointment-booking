@@ -41,21 +41,15 @@
 
   </div>
 
-  <div
-    *ngIf="loading"
-    class="loading-message">
+  <div *ngIf="loading" class="loading-message">
     Loading your appointments...
   </div>
 
-  <div
-    *ngIf="errorMessage"
-    class="error-message">
+  <div *ngIf="errorMessage" class="error-message">
     {{ errorMessage }}
   </div>
 
-  <div
-    *ngIf="actionMessage"
-    class="success-message">
+  <div *ngIf="actionMessage" class="success-message">
     {{ actionMessage }}
   </div>
 
@@ -66,7 +60,6 @@
     class="calendar-grid">
 
     <div class="weekday-header">
-
       <div class="weekday">Sun</div>
       <div class="weekday">Mon</div>
       <div class="weekday">Tue</div>
@@ -74,7 +67,6 @@
       <div class="weekday">Thu</div>
       <div class="weekday">Fri</div>
       <div class="weekday">Sat</div>
-
     </div>
 
     <div class="calendar-days">
@@ -105,8 +97,6 @@
             <div class="apt-status">
               Status: {{ apt.status }}
             </div>
-
-            <!-- Confirm and Reject buttons -->
 
             <div
               *ngIf="apt.status?.toLowerCase() === 'pending'"
@@ -178,8 +168,6 @@
               Status: {{ apt.status }}
             </div>
 
-            <!-- Confirm and Reject buttons -->
-
             <div
               *ngIf="apt.status?.toLowerCase() === 'pending'"
               class="appointment-actions">
@@ -207,6 +195,120 @@
       </div>
 
     </div>
+
+  </div>
+
+</div>
+
+<!-- SCHEDULE FILTERS AND TABLE -->
+
+<div class="schedule-container">
+
+  <h1>Schedule</h1>
+
+  <div *ngIf="isLoading" class="loading-message">
+    Loading appointments...
+  </div>
+
+  <div *ngIf="errorMessage" class="error-message">
+    {{ errorMessage }}
+  </div>
+
+  <div class="filters-section" *ngIf="!isLoading">
+
+    <div class="filter-group">
+
+      <label for="doctorFilter">
+        Filter by Doctor:
+      </label>
+
+      <select
+        id="doctorFilter"
+        [value]="selectedDoctor"
+        (change)="onDoctorChange($any($event.target).value)">
+
+        <option value="">All Doctors</option>
+        <option value="1">Doctor 1</option>
+        <option value="2">Doctor 2</option>
+        <option value="3">Doctor 3</option>
+
+      </select>
+
+    </div>
+
+    <div class="filter-group">
+
+      <label for="dateFilter">
+        Filter by Date:
+      </label>
+
+      <input
+        type="date"
+        id="dateFilter"
+        [value]="selectedDate"
+        (change)="onDateChange($any($event.target).value)" />
+
+    </div>
+
+  </div>
+
+  <div
+    class="table-section"
+    *ngIf="!isLoading && filteredAppointments.length > 0">
+
+    <table class="appointments-table">
+
+      <thead>
+        <tr>
+          <th>Patient Name</th>
+          <th>Doctor Name</th>
+          <th>Date</th>
+          <th>Time</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+
+      <tbody>
+
+        <tr *ngFor="let appointment of filteredAppointments">
+
+          <td>
+            {{ appointment.patientName || appointment.patient_name }}
+          </td>
+
+          <td>
+            {{ appointment.doctorName || appointment.doctor_name || 'Not available' }}
+          </td>
+
+          <td>
+            {{ appointment.appointmentDate || appointment.slot_date | date:'dd-MMM-yyyy' }}
+          </td>
+
+          <td>
+            {{ appointment.appointmentTime || appointment.slot_time }}
+          </td>
+
+          <td
+            class="status"
+            [ngClass]="(appointment.status || '').toLowerCase()">
+
+            {{ appointment.status }}
+
+          </td>
+
+        </tr>
+
+      </tbody>
+
+    </table>
+
+  </div>
+
+  <div
+    class="empty-message"
+    *ngIf="!isLoading && filteredAppointments.length === 0">
+
+    No appointments found. Try adjusting your filters.
 
   </div>
 

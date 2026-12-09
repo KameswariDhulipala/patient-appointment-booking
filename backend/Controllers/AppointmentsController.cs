@@ -8,6 +8,8 @@ using PatientAppointmentBooking.Data;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Security.Claims;
+using System;
+using System.Linq;
 
 namespace PatientAppointmentBooking.Controllers
 {
@@ -102,6 +104,90 @@ namespace PatientAppointmentBooking.Controllers
             var appointments =
                 await _calendarService.GetDoctorAppointmentsAsync(
                     doctorId, year, month);
+
+            return Ok(appointments);
+        }
+
+        // GET APPOINTMENTS WITH DOCTOR AND DATE FILTERS
+        [HttpGet]
+        public async Task<IActionResult> GetAllAppointments(
+            [FromQuery] int? doctorId,
+            [FromQuery] string? date)
+        {
+            if (!TryGetDoctorId(out _))
+            {
+                return Unauthorized();
+            }
+
+            var query =
+                from appointment in _context.Appointments
+                join patient in _context.Patients
+                    on appointment.PatientId equals patient.PatientId
+                join doctor in _context.Doctors
+                    on appointment.DoctorId equals doctor.Id
+                join slot in _context.AppointmentSlots
+                    on appointment.AppointmentSlotId equals slot.Id
+                select new
+                {
+                    appointment,
+                    patient,
+                    doctor,
+                    slot
+                };
+
+            // FILTER BY DOCTOR
+            if (doctorId.HasValue)
+            {
+                query = query.Where(x =>
+                    x.appointment.DoctorId == doctorId.Value);
+            }
+
+            // FILTER BY DATE
+            if (!string.IsNullOrEmpty(date))
+            {
+                if (!DateTime.TryParse(date, out DateTime selectedDate))
+                {
+                    return BadRequest(new
+                    {
+                        message = "Invalid date format. Use yyyy-MM-dd."
+                    });
+                }
+
+                DateTime startDate = selectedDate.Date;
+                DateTime endDate = startDate.AddDays(1);
+
+                query = query.Where(x =>
+                    x.slot.SlotDate.HasValue &&
+                    x.slot.SlotDate.Value >= startDate &&
+                    x.slot.SlotDate.Value < endDate);
+            }
+
+            var appointments = await query
+                .Select(x => new
+                {
+                    id = x.appointment.Id,
+
+                    patient_name = x.patient.PatientName,
+                    patientName = x.patient.PatientName,
+
+                    patient_email = x.patient.PatientEmail,
+                    patientEmail = x.patient.PatientEmail,
+
+                    doctor_id = x.appointment.DoctorId,
+                    doctorId = x.appointment.DoctorId,
+
+                    doctor_name = x.doctor.Name,
+                    doctorName = x.doctor.Name,
+
+                    slot_date = x.slot.SlotDate,
+                    appointmentDate = x.slot.SlotDate,
+
+                    slot_time = x.slot.SlotTime,
+                    appointmentTime = x.slot.SlotTime,
+
+                    status = x.appointment.Status
+                })
+                .ToListAsync();
 
             return Ok(appointments);
         }

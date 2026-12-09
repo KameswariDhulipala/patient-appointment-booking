@@ -1,12 +1,13 @@
 
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 export interface AppointmentDto {
   id: number;
   patientName: string;
   patientEmail: string;
+  doctorName?: string;
   appointmentDate: string;
   appointmentTime: string;
   status: string;
@@ -23,6 +24,16 @@ export class AppointmentService {
 
   constructor(private http: HttpClient) { }
 
+  // Common authentication headers
+  private getAuthHeaders(): HttpHeaders {
+    const token = localStorage.getItem('token');
+
+    return new HttpHeaders({
+      Authorization: `Bearer ${token}`
+    });
+  }
+
+  // Get logged-in doctor's appointments
   getMyAppointments(year?: number, month?: number): Observable<AppointmentDto[]> {
 
     let url = `${this.apiUrl}/my-appointments`;
@@ -47,6 +58,7 @@ export class AppointmentService {
     return this.http.get<AppointmentDto[]>(url, { headers });
   }
 
+  // Get appointments by doctor ID
   getDoctorAppointments(
     doctorId: number,
     year?: number,
@@ -59,7 +71,10 @@ export class AppointmentService {
       url += `?year=${year}&month=${month}`;
     }
 
-    return this.http.get<AppointmentDto[]>(url);
+    return this.http.get<AppointmentDto[]>(
+      url,
+      { headers: this.getAuthHeaders() }
+    );
   }
 
   // Get all doctors
@@ -144,6 +159,63 @@ export class AppointmentService {
       `${this.apiUrl}/${appointmentId}/reject`,
       {},
       { headers }
+    );
+  }
+
+  // Get all appointments
+  getAllAppointments(): Observable<any[]> {
+    return this.http.get<any[]>(
+      this.apiUrl,
+      { headers: this.getAuthHeaders() }
+    );
+  }
+
+  // Get appointments by doctor
+  getAppointmentsByDoctor(doctorId: number): Observable<any[]> {
+
+    const params = new HttpParams()
+      .set('doctorId', doctorId.toString());
+
+    return this.http.get<any[]>(
+      this.apiUrl,
+      {
+        params,
+        headers: this.getAuthHeaders()
+      }
+    );
+  }
+
+  // Get appointments by date
+  getAppointmentsByDate(date: string): Observable<any[]> {
+
+    const params = new HttpParams()
+      .set('date', date);
+
+    return this.http.get<any[]>(
+      this.apiUrl,
+      {
+        params,
+        headers: this.getAuthHeaders()
+      }
+    );
+  }
+
+  // Get appointments by doctor and date
+  getAppointmentsByDoctorAndDate(
+    doctorId: number,
+    date: string
+  ): Observable<any[]> {
+
+    const params = new HttpParams()
+      .set('doctorId', doctorId.toString())
+      .set('date', date);
+
+    return this.http.get<any[]>(
+      this.apiUrl,
+      {
+        params,
+        headers: this.getAuthHeaders()
+      }
     );
   }
 
